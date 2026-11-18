@@ -11,11 +11,12 @@ true ${blatto_wg_vlid:=6$blatto_user_id}
 true ${blatto_wg_port:=120$blatto_wg_vlid}
 true ${blatto_wg_ip:=$blatto_public_ipv4}
 
-true ${blatto_upstreams:=mn awn mul}
+true ${blatto_upstreams:=mn awn mul kam}
 true ${blatto_upstream_default_id:=1}
 true ${blatto_upstream_mn_id:=2}
 true ${blatto_upstream_awn_id:=3}
 true ${blatto_upstream_mul_id:=4}
+true ${blatto_upstream_kam_id:=5}
 
 true ${blatto_v4net:=$blatto_ipv4_prefix.$blatto_vlid}
 true ${blatto_v6net:=${blatto_ipv6_prefix}${blatto_user_id}a}
