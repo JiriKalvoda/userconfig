@@ -29,25 +29,8 @@ fi
 
 if [ "$ifssid" == CDWiFi ]
 then
-	mtu 1340
 	if [ "$reason" == BOUND ]
 	then
 		CDWIFI_IFACE=$interface CDWIFI_CURL="ip netns exec 2direct curl" cdwifi-autologin
 	fi
-fi
-if [ "$ifssid" == Onboard-WiFi ]
-then
-	mtu 1340
-fi
-if [ "$ifssid" == OEBB ]
-then
-	mtu 1340
-fi
-if [ "$ifssid" == JMK_WiFi ]
-then
-	mtu 1340
-fi
-if [ "$ifssid" == Kalvodovi ] || [ "$ifssid" == Kalvodovi_5G ]
-then
-	mtu 1340
 fi
