@@ -108,18 +108,16 @@ def cmd(f, internal=False):
                 action="append",
             )
         if annotation in [bool]:
-            if has_default and default is True:
-                f.parser.add_argument(
-                    "--no_"+arg,
-                    action="store_false",
-                    dest=arg,
-                    default=True,
-                )
-            else:
-                f.parser.add_argument(
-                    "--"+arg,
-                    action="store_true",
-                )
+            f.parser.add_argument(
+                "--no_"+arg,
+                action="store_false",
+                dest=arg,
+                default=has_default and default,
+            )
+            f.parser.add_argument(
+                "--"+arg,
+                action="store_true",
+            )
 
     for i, arg in enumerate(spec.args):
         has_default = spec.defaults is not None and i >= len(spec.args) - len(spec.defaults)
@@ -335,7 +333,7 @@ def find_empty_priority(base, used, range_size=10):
         base += range_size
 @cmd
 @daemon(root_only=True)
-def replace_rule(ucred, *tables: tuple[str, ...], priority_base: int = 20000,  iif: str = None, blackhole: bool = False, v6: bool = True):
+def replace_rule(ucred, *tables: tuple[str, ...], priority_base: int = 20000,  iif: str = None, blackhole: bool = True, v6: bool = True):
     before = inet("rule")
     priority = find_empty_priority(priority_base, {r["priority"] for x in before for r in x })
     match = []
@@ -354,7 +352,10 @@ def replace_rule(ucred, *tables: tuple[str, ...], priority_base: int = 20000,  i
                 if "iif" in r and iif == r["iif"]:
                     ip(ipv, "rule", "del", "priority", r["priority"])
             if not iif:
-                if r["priority"] not in [0, 10001, 10012, 10038, 10039, 10254, 32766, 32767] and "iif" not in r and "dst" not in r:
+                p = r["priority"]
+                if p in [0, 32766, 32767] or 1001 <= p <= 10999:
+                    continue
+                if "iif" not in r and "dst" not in r:
                     ip(ipv, "rule", "del", "priority", r["priority"])
 
 
