@@ -1,0 +1,84 @@
+#!/bin/bash
+# Usage: wg-blatto-mtu <link MTU> | ipv6 | ipv6sit
+#
+# Set MTU of wg-blatto and of the sit tunnels over it (wg-blatto2*) so that
+# everything fits into a link which passes IP packets of <link MTU> bytes.
+#   ipv6     smallest link MTU with IPv6 on wg-blatto (wg-blatto MTU 1280)
+#   ipv6sit  smallest link MTU with IPv6 also over wg-blatto2* (their MTU 1280)
+set -euo pipefail
+. /etc/net/blatto.config
+
+arg=${1:?usage: $0 <link MTU> | ipv6 | ipv6sit}
+
+# WireGuard data packet: outer IP (20 v4 / 40 v6) + UDP 8 + header 16 + auth tag 16.
+# WireGuard pads to 16 B only up to the device MTU, so padding costs nothing here.
+if wg show wg-blatto endpoints | grep -q '\['
+then
+	outer_ip=40
+else
+	outer_ip=20
+fi
+wg_overhead=$(( outer_ip + 8 + 32 ))
+# sit: outer IPv4 header
+sit_overhead=20
+
+show(){
+	local wg_mtu sit_mtu ups_id
+	wg_mtu=$(ip -j link show wg-blatto | jq '.[0].mtu')
+	ups_id=blatto_upstream_${blatto_upstreams%% *}_id
+	ups_id=${!ups_id}
+	# Route MTU is the effective one when the sit device is clamped to 1280.
+	sit_mtu=$(ip -4 route show default table 12$ups_id | grep -oP -m1 'mtu lock \K[0-9]+' || true)
+	[[ -n "$sit_mtu" ]] || sit_mtu=$(ip -j link show wg-blatto2${blatto_upstreams%% *} | jq '.[0].mtu')
+	echo "$1: link $(( wg_mtu + wg_overhead )), wg-blatto $wg_mtu, wg-blatto2* $sit_mtu"
+}
+
+case "$arg" in
+	ipv6) link_mtu=$(( 1280 + wg_overhead )) ;;
+	ipv6sit) link_mtu=$(( 1280 + sit_overhead + wg_overhead )) ;;
+	*[!0-9]*|'') echo "usage: $0 <link MTU> | ipv6 | ipv6sit" >&2; exit 1 ;;
+	*) link_mtu=$arg ;;
+esac
+
+wg_mtu=$(( link_mtu - wg_overhead ))
+sit_mtu=$(( wg_mtu - sit_overhead ))
+
+show before
+
+had_ipv6=false
+[[ -n "$(ip -6 addr show dev wg-blatto scope global)" ]] && had_ipv6=true
+
+if (( wg_mtu < 1280 ))
+then
+	# The kernel removes IPv6 addresses and routes of an interface with MTU < 1280.
+	echo "$0: wg-blatto MTU $wg_mtu < 1280, IPv6 over wg-blatto disabled" >&2
+fi
+ip link set wg-blatto mtu $wg_mtu
+if (( wg_mtu >= 1280 )) && ! $had_ipv6
+then
+	echo "$0: IPv6 on wg-blatto is gone (MTU was < 1280), run /etc/net/wg-blatto to restore it" >&2
+fi
+
+# sit device can not go below 1280 (IPv6 minimum). Below that, IPv4 is limited
+# by route MTU and IPv6 over wg-blatto2* will not work for full-sized packets.
+sit_dev_mtu=$sit_mtu
+if (( sit_dev_mtu < 1280 ))
+then
+	sit_dev_mtu=1280
+	echo "$0: wg-blatto2* MTU $sit_mtu < 1280, IPv6 over wg-blatto2* broken" >&2
+fi
+
+for ups in $blatto_upstreams
+do
+	ups_id=blatto_upstream_${ups}_id
+	ups_id=${!ups_id}
+	ip link set wg-blatto2$ups mtu $sit_dev_mtu
+	# Exact MTU for forwarded IPv4 (ICMP frag needed) and for MSS clamp (nft "rt mtu").
+	ip -4 route replace default dev wg-blatto2$ups table 12$ups_id metric 1100 src $blatto_wg_ipv4 mtu lock $sit_mtu
+	if $blatto_wg_adopt
+	then
+		ip -4 route replace default dev wg-blatto2$ups table 12$ups_id metric 1000 src $blatto_ipv4 mtu lock $sit_mtu
+	fi
+done
+
+show after

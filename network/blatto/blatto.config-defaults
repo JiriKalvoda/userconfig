@@ -10,6 +10,8 @@ true ${blatto_vlid:=1$blatto_user_id}
 true ${blatto_wg_vlid:=6$blatto_user_id}
 true ${blatto_wg_port:=120$blatto_wg_vlid}
 true ${blatto_wg_ip:=$blatto_public_ipv4}
+# Link MTU for /etc/net/wg-blatto-mtu: number, ipv6 or ipv6sit
+true ${blatto_wg_link_mtu:=ipv6sit}
 
 true ${blatto_upstreams:=mn awn mul kam}
 true ${blatto_upstream_default_id:=1}
@@ -22,6 +24,8 @@ true ${blatto_v4net:=$blatto_ipv4_prefix.$blatto_vlid}
 true ${blatto_v6net:=${blatto_ipv6_prefix}${blatto_user_id}a}
 true ${blatto_wg_v4net:=$blatto_ipv4_prefix.$blatto_wg_vlid}
 true ${blatto_wg_v6net:=${blatto_ipv6_prefix}${blatto_user_id}b}
+
+true ${blatto_v6devicenet:=${blatto_ipv6_prefix}${blatto_user_id}c:$blatto_device_id}
 
 true ${blatto_ipv4:=$blatto_v4net.$blatto_device_id}
 true ${blatto_ipv6:=${blatto_v6net}::${blatto_device_id}}

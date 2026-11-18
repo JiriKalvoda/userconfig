@@ -1,7 +1,7 @@
 #!/bin/bash
 cd "$(dirname "$0")"
 . ../../userconfig-lib.sh
-version 3
+version 4
 is_sysconfig=true
 install_begin
 clean_userinstall
@@ -36,6 +36,7 @@ if $(bash -c '. /etc/net/blatto.config; echo $blatto_wg')
 then
 	r ./wg-blatto-init
 	confln wg-blatto /etc/net/ r
+	confln wg-blatto-mtu /etc/net/ r
 	confln wg-blatto-fix-egypt /etc/net/ r
 fi
 
