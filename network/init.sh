@@ -1,7 +1,7 @@
 #!/bin/bash
 cd "$(dirname "$0")"
 . ../userconfig-lib.sh
-version 15
+version 17
 is_sysconfig=true
 install_begin
 clean_userinstall
@@ -64,13 +64,33 @@ add_permitions()
 	true
 }
 
-gcc change_ns.c -o /usr/bin/net_direct -DTARGET_NAMESPACE=\"2direct\" -lcap
-add_permitions /usr/bin/net_direct
-for x in 2{,untr-}bl{,-mul,-awn,-mn} 2untr
-do
-	gcc change_ns.c -o /usr/bin/net_$x -DTARGET_NAMESPACE=\"$x\" -lcap
-	add_permitions /usr/bin/net_$x
-done
+change_ns_script()
+{
+	script_name="$1"
+	shift
+	namespace="$1"
+	shift
+	if [[ "$script_name" == "-" ]]
+	then
+		script_name=$"net_$namespace"
+	fi
+	r gcc change_ns.c -o /usr/bin/$script_name -lcap -DTARGET_NAMESPACE=$namespace "$@"
+	add_permitions /usr/bin/$script_name
+}
+change_ns_script net_direct 2direct -DTMPCH_COLOR=255,204,128 -DTMPCH_THEME_NAME="Direct routing" # Orange
+
+change_ns_script - 2mp -DTMPCH_COLOR=0,98,255 -DTMPCH_THEME_NAME="Routing via Meteopress" # Blue
+
+change_ns_script - 2bl -DTMPCH_COLOR=165,214,167 -DTMPCH_THEME_NAME="Routing via blatto" # Green
+change_ns_script - 2bl-mn -DTMPCH_COLOR=165,214,167 -DTMPCH_THEME_NAME="Routing via blatto -> Metronet/JON" # Also green
+change_ns_script - 2bl-mul -DTMPCH_COLOR=80,80,80 -DTMPCH_THEME_NAME="Routing via blatto -> mul VPN" # Black
+change_ns_script - 2bl-kam -DTMPCH_COLOR=239,154,154 -DTMPCH_THEME_NAME="Routing via blatto -> KAM" #Red
+change_ns_script - itr_install -DTMPCH_COLOR=239,154,154 -DTMPCH_THEME_NAME="ITR install" #Red
+#for x in 2{,untr-}bl{,-mul,-awn,-mn} 2untr
+#do
+	#gcc change_ns.c -o /usr/bin/net_$x -DTARGET_NAMESPACE=\"$x\" -lcap
+	#add_permitions /usr/bin/net_$x
+#done
 
 
 

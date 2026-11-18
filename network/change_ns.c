@@ -12,6 +12,9 @@
 #include <sys/capability.h>
 #include <sys/prctl.h>
 
+#define STRINGIFY(x...) #x
+#define TOSTRING(x) STRINGIFY(x)
+
 void drop_all_capabilities() {
     cap_t caps;
     
@@ -57,7 +60,7 @@ int main(int argc, char *argv[]) {
     
     if (argc < 2) {
         fprintf(stderr, "Usage: %s <command> [args...]\n", argv[0]);
-        fprintf(stderr, "Execute command in network namespace '" TARGET_NAMESPACE "' as original user\n");
+        fprintf(stderr, "Execute command in network namespace '" TOSTRING(TARGET_NAMESPACE) "' as original user\n");
         exit(EXIT_FAILURE);
     }
     
@@ -68,7 +71,7 @@ int main(int argc, char *argv[]) {
     }
     
     // Open and enter the network namespace
-    ns_fd = open("/var/run/netns/" TARGET_NAMESPACE, O_RDONLY);
+    ns_fd = open("/var/run/netns/" TOSTRING(TARGET_NAMESPACE), O_RDONLY);
     if (ns_fd == -1) {
         fprintf(stderr, "Failed to open network namespace: %s\n", 
                 strerror(errno));
@@ -131,6 +134,15 @@ int main(int argc, char *argv[]) {
     //setenv("USER", pw->pw_name, 1);
     //setenv("LOGNAME", pw->pw_name, 1);
     //setenv("HOME", pw->pw_dir, 1);
+
+    if (setenv("TMPCH_COLOR", TOSTRING(TMPCH_COLOR), 1) != 0) {
+        fprintf(stderr, "Failed to set env: %s\n",strerror(errno));
+        exit(EXIT_FAILURE);
+    }
+    if (setenv("TMPCH_THEME_NAME", TOSTRING(TMPCH_THEME_NAME), 1) != 0) {
+        fprintf(stderr, "Failed to set env: %s\n",strerror(errno));
+        exit(EXIT_FAILURE);
+    }
     
     execvp(argv[1], &argv[1]);
     
