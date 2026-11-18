@@ -7,7 +7,7 @@ then
 	route6 default via 2001:718:1e03:81a::1 dev w metric 3004
 fi
 
-if [ "$ifssid" == blatto-jk-5g ] || [ "$ifssid" == blatto-jk-2g ]
+if [ "$ifssid" == blatto-jk-6g ] || [ "$ifssid" == blatto-jk-5g ] || [ "$ifssid" == blatto-jk-2g ] || [ "$ifssid" == blatto-jk ]
 then
 	# conntrack_hack
 
