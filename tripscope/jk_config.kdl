@@ -5,7 +5,10 @@ timetables {
     // vedle) — správce jízdních řádů: „Stáhnout z blatto“.  Účet data jen
     // pro SFTP; klíč tohoto zařízení musí být v jeho
     // /data/tripscope/authorized_keys.  Přesměrování portu 23162 je jen
-    // na IPv4 (blatto.eu má i IPv6), proto adresa.
+    // na IPv4 (blatto.eu má i IPv6), proto adresa.  Samy každou hodinu
+    // v :55, všechny v jednom kole (jedním spojením): po hodinových kolech
+    // serveru (:05–:45); bez limitu (můj server, stahují se jen změněné
+    // kusy).  Přímé zdroje deinterrail zůstávají jen ruční.
     // exportováno z dat Rail Planneru
     timetable "interrail" {
         label "Interrail / Eurail (Rail Planner)"
@@ -18,7 +21,7 @@ timetables {
             path "/home/u/deinterrail/tripscope-feed"
             source "interrail"
         }
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
         // barvy spojů (feed je nemá): docs/FILTER.md, „Formátování“
         style {
             // vlaky podle typu linky a druhu (Rail Planner)
@@ -60,7 +63,7 @@ timetables {
             source "cd"
             places "interrail"
         }
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
         // barvy spojů (feed je nemá): docs/FILTER.md, „Formátování“
         style {
             // vlaky podle typu linky a druhu (CHAPS: celá Evropa)
@@ -85,37 +88,37 @@ timetables {
     }
     // jízdní řády základní konfigurace, které server také stahuje
     timetable "ggu" {
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
     }
     timetable "cisjr" {
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
     }
     timetable "czptt" {
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
     }
     timetable "pid" {
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
     }
     timetable "spojenka" {
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
     }
     timetable "idsjmk" {
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
     }
     timetable "liberec" {
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
     }
     timetable "idsbk" {
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
     }
     timetable "plzen" {
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
     }
     timetable "olomouc" {
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
     }
     timetable "bratislava" {
-        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; }
+        source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
     }
 }
 
