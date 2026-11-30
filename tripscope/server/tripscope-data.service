@@ -12,7 +12,8 @@ ExecStartPre=+/etc/userconfig/tripscope/server/prepare-data.sh
 # and the namespace's writable paths apply to the `+` script too, which
 # runs before they exist; ExecStart's come after it, when they do)
 WorkingDirectory=-/data/tripscope/state
-ExecStart=/usr/local/bin/tripscope-data-server run --config /etc/userconfig/tripscope/server_config.kdl --state /data/tripscope/state
+# (by the wrapper: on the machine's last CPU only, as its commands)
+ExecStart=/usr/local/bin/tripscope-data run
 Restart=always
 RestartSec=30
 ProtectSystem=strict

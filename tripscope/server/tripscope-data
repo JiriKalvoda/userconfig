@@ -32,14 +32,21 @@ EOF
 	tripscope-data-server --help | sed -n '3,$p'
 }
 
-# tripscope-data-server as tripscope (from root: setpriv)
+# tripscope-data-server as tripscope (from root: setpriv), the service's
+# too, on the machine's last CPU only: the rest for the serving and the
+# other machines (the first gets the most interrupts).  What it runs stays
+# there; its threads see one CPU and use one (rayon, zstd), a program of a
+# source as well (deinterrail's: os.process_cpu_count).
 server() {
+	local cpus
+	cpus=$(</sys/devices/system/cpu/online)
+	local pin=(taskset -c "${cpus##*[-,]}")
 	if [[ $(id -un) != tripscope ]]; then
 		[[ $(id -u) == 0 ]] || { echo "tripscope-data: spusťte jako root nebo tripscope" >&2; exit 1; }
-		exec setpriv --reuid tripscope --regid tripscope --init-groups -- \
+		exec "${pin[@]}" setpriv --reuid tripscope --regid tripscope --init-groups -- \
 			env HOME="$STATE" tripscope-data-server "$@" --config "$CONFIG" --state "$STATE"
 	fi
-	exec tripscope-data-server "$@" --config "$CONFIG" --state "$STATE"
+	exec "${pin[@]}" tripscope-data-server "$@" --config "$CONFIG" --state "$STATE"
 }
 
 keys() {
