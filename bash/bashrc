@@ -175,6 +175,8 @@ pin(){
 		2a01:b380:3000:18a0::1,label=bv6 \
 		_gateway@@net_direct,label=gateway \
 		8.8.8.8@net_direct,label=8@direct \
+		mtu:188.75.189.192@net_direct,label="MTU B4" \
+		"$@"
 
 }
 
