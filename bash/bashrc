@@ -601,12 +601,28 @@ prompt_pwd(){
 	fi
 }
 
+######################### storage / overlay (blattes-like: ro root, /storage)
+# [st]: the directory is on storage (persists); [rw]: on a root switched rw (overlay upper)
+prompt_color_storage=95
+prompt_storage(){
+	[ -e /etc/storage/mounts ] || return
+	local d; d=$(stat -c %d . 2>/dev/null) || return
+	if [ "$d" = "$(stat -c %d /storage 2>/dev/null)" ]
+	then
+		echo -n "[st]"
+	elif [ "$d" = "$(stat -c %d /)" ] && [[ $(awk '$2 == "/" {o = $4} END {print o}' /proc/self/mounts) == rw* ]]
+	then
+		echo -n "[rw]"
+	fi
+}
+
 ######################### PS1
 prompt_PS1='\
 \[\e[01;${prompt_color_rvalue}m\]$(prompt_rvalue)\
 \[\e[01;${prompt_color_user}m\]$(prompt_usrCut)\
 \[\e[${prompt_color_dolar}m\]:\
 $(prompt_pwd)\
+\[\e[01;${prompt_color_storage}m\]$(prompt_storage)\
 \[\e[00m\]\[\e[01;${prompt_color_git}m\]$(prompt_parse_git_branch)\
 \[\e[0m\]\
 \[\e[${prompt_color_dolar}m\]\
