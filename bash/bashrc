@@ -346,6 +346,10 @@ neopeč(){
 
 ######################### ip
 
+ip(){   # (Debian's iproute2 colors by default, Alpine's does not)
+	command ip -color=auto "$@"
+}
+
 ipa(){
 	ip -br -c a
 }
