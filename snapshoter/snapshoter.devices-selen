@@ -17,12 +17,12 @@ case "$device" in
 		exclude_fs=false
 		exclude_mountdir=false
 		excludedir_homes="'/files/home'"
-		ms root@$device
+		ssh root@$device
     ;;
 	hluk)
 		exclude_aux=false
 		fromdir=/
-		ms root@$device
+		ssh root@$device
 	;;
 	blattes)
 		fromdir=/
