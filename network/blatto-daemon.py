@@ -4,6 +4,7 @@ import signal
 import sys, os
 import socket
 import json
+import shutil
 import subprocess
 
 def p(*args):
@@ -27,13 +28,18 @@ def ip(*args):
     return json.loads(r.stdout) if r.stdout else None
 
 def iwconfig():
+    if not shutil.which("iwconfig") or not shutil.which("jc"):   # (no WiFi tools: e.g. blachos)
+        return None
     r = subprocess.run(["sh", "-c", "iwconfig  | jc --iwconfig"], stdout=subprocess.PIPE, encoding="utf-8")
     return json.loads(r.stdout) if r.stdout else None
 
 def send(msg, target_ip):
     msg = json.dumps(msg).encode("utf-8")
     p(msg)
-    sock.sendto(b"____01"+msg, (target_ip, 12011))
+    try:
+        sock.sendto(b"____01"+msg, (target_ip, 12011))
+    except OSError as e:   # (wg-blatto not up yet, no route: the next round)
+        p("send:", e)
 
 def format_ip(addr_info):
     return f"{addr_info['local']}/{addr_info['prefixlen']}"
@@ -43,7 +49,7 @@ def sort_ips(addrs):
 while True:
     p("RUN")
     ipa = ip("a")
-    iwc = {i["name"]: i for i in iwconfig() or []}   # (none: no iwconfig, jc)
+    iwc = {i["name"]: i for i in iwconfig() or []}
 
     def is_blatto(i):
         for ip in i["addr_info"]:
