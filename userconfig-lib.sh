@@ -274,6 +274,35 @@ need_state_server(){
 
 global_args="$(printf "%q " "$0" "$@")"
 
+userconfig_args=("$@")
+# params name name2=default ...: the script's name=value arguments as these variables (an
+# unknown or a missing one: an error); e.g. blach's packages' (BlachOsPackage(params=...))
+params(){
+	[[ ${userconfig_args[0]} == -t ]] && return   # (-v exits in version)
+	local spec name a
+	declare -A given
+	for a in "${userconfig_args[@]}"
+	do
+		[[ $a == *=* ]] || err "argument $a: not name=value"
+		given[${a%%=*}]=${a#*=}
+	done
+	for spec in "$@"
+	do
+		name=${spec%%=*}
+		if [[ -v given[$name] ]]
+		then
+			declare -g "$name=${given[$name]}"
+			unset "given[$name]"
+		elif [[ $spec == *=* ]]
+		then
+			declare -g "$name=${spec#*=}"
+		else
+			err "param $name: missing"
+		fi
+	done
+	(( ${#given[@]} == 0 )) || err "params ${!given[*]}: unknown"
+}
+
 if [[ $1 == -v ]]
 then
 	version(){
