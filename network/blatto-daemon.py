@@ -43,7 +43,7 @@ def sort_ips(addrs):
 while True:
     p("RUN")
     ipa = ip("a")
-    iwc = {i["name"]: i for i in iwconfig()}
+    iwc = {i["name"]: i for i in iwconfig() or []}   # (none: no iwconfig, jc)
 
     def is_blatto(i):
         for ip in i["addr_info"]:
