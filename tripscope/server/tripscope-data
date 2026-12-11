@@ -2,11 +2,10 @@
 # The data server by hand, in its VM (blach's vm_tripscope_data):
 # tripscope-data-server's commands with this machine's configuration and
 # state, as the account tripscope; and the machine's own — the service, its
-# log, the clients' keys, the disk.
+# log, the disk (the clients' keys: auth-keys-man data).
 set -u
 CONFIG=/etc/userconfig/tripscope/server_config.kdl
 STATE=/data/tripscope/state
-KEYS=/data/tripscope/authorized_keys
 SERVICE=tripscope-data
 
 usage() {
@@ -23,10 +22,9 @@ tripscope-data – server dat Spojoskopu v této virtuálce
   service               stav služby (systemctl status)
   log [JŘ] [-f]         deník služby (jen řádky jízdního řádu; bez -f i konec
                         logů jeho zdrojů)
-  keys                  klíče klientů (SFTP účtu data)
-  keys add 'ssh-ed25519 AAAA… jméno'
-  keys rm ČÍSLO|TEXT    smazat klíč (číslo řádku z keys, nebo text v něm)
   disk                  místo na datovém disku: archiv, strom, stav
+
+Klíče klientů (SFTP účtu data): auth-keys-man data
 
 EOF
 	tripscope-data-server --help | sed -n '3,$p'
@@ -47,43 +45,6 @@ server() {
 			env HOME="$STATE" tripscope-data-server "$@" --config "$CONFIG" --state "$STATE"
 	fi
 	exec "${pin[@]}" tripscope-data-server "$@" --config "$CONFIG" --state "$STATE"
-}
-
-keys() {
-	local cmd=${1:-list}
-	case $cmd in
-	list)
-		[[ -s $KEYS ]] || { echo "žádný klíč ($KEYS)"; return; }
-		local n=0 line
-		while IFS= read -r line; do
-			n=$((n + 1))
-			[[ -z $line || $line == \#* ]] && continue
-			printf '%3d  %s\n' "$n" "$(ssh-keygen -lf /dev/stdin <<<"$line" 2>/dev/null || echo "NEPLATNÝ: ${line:0:60}")"
-		done <"$KEYS"
-		;;
-	add)
-		local key=${2:?keys add 'ssh-ed25519 AAAA… jméno'}
-		ssh-keygen -lf /dev/stdin <<<"$key" >/dev/null 2>&1 || { echo "to není veřejný klíč ssh" >&2; exit 1; }
-		grep -qF "$(cut -d' ' -f2 <<<"$key")" "$KEYS" 2>/dev/null && { echo "ten klíč už tam je"; return; }
-		printf '%s\n' "$key" >>"$KEYS"
-		chmod 644 "$KEYS"
-		echo "přidán: $(ssh-keygen -lf /dev/stdin <<<"$key")"
-		;;
-	rm)
-		local what=${2:?keys rm ČÍSLO|TEXT}
-		local tmp
-		tmp=$(mktemp)
-		if [[ $what =~ ^[0-9]+$ ]]; then
-			sed "${what}d" "$KEYS" >"$tmp"
-		else
-			grep -vF -- "$what" "$KEYS" >"$tmp"
-		fi
-		echo "smazáno klíčů: $(($(wc -l <"$KEYS") - $(wc -l <"$tmp")))"
-		cat "$tmp" >"$KEYS"
-		rm -f "$tmp"
-		;;
-	*) echo "keys [list|add KLÍČ|rm ČÍSLO|TEXT]" >&2; exit 2 ;;
-	esac
 }
 
 log() {
@@ -111,7 +72,6 @@ case ${1:-help} in
 start | stop | restart) exec systemctl "$1" "$SERVICE" ;;
 service) exec systemctl status "$SERVICE" ;;
 log) shift; log "$@" ;;
-keys) shift; keys "$@" ;;
 disk)
 	df -h /data
 	echo
