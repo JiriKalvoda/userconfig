@@ -29,7 +29,7 @@
 // Archiv: zstd úrovně 19 (level=); ggu jen poslední verzi — skoro celá je
 // každý den nová (zastávky přečíslované, ~150 MB) a originál CIS JŘ
 // archivují cisjr a czptt.
-archive "/data/tripscope/export/archive" {
+archive "/data/tripscope/export/archive" level=19 {
     latest "ggu"
 }
 publish "/data/tripscope/export/pub"
