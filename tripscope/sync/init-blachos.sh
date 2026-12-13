@@ -7,9 +7,11 @@ version 0
 is_sysconfig=true
 install_begin
 
-# the server as tripscope, its directory and certificate on the data disk made first
+# the server as tripscope (sync-start: the host's certificate, else its own),
+# its directory and own certificate on the data disk made first; started anew
+# when the host's certificate changes
 s6_oneshot tripscope-sync-prepare "$PWD/prepare-data.sh"
-s6_longrun -a "net tripscope-sync-prepare" -d 5 tripscope-sync \
-	'exec s6-setuidgid tripscope /usr/bin/tripscope-sync-server --cert /data/tripscope-sync/cert.pem --key /data/tripscope-sync/key.pem --listen [::]:7443 --data /data/tripscope-sync/data'
+s6_longrun -a "net tripscope-sync-prepare" -d 5 tripscope-sync "exec $PWD/sync-start"
+s6_longrun -a tripscope-sync -d 60 tripscope-sync-tls "exec $PWD/../tls-watch tripscope-sync"
 
 install_ok

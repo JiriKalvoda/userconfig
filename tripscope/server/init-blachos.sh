@@ -19,6 +19,6 @@ s6_longrun -a "net tripscope-data-prepare" -d 30 tripscope-data \
 # the published tree over HTTP(S) in /pub/ (nginx.conf: nginx, the devices'
 # tokens), started anew when the host's certificate changes
 s6_longrun -a "net tripscope-data-prepare" tripscope-data-http "exec $PWD/http-start"
-s6_longrun -a tripscope-data-http -d 60 tripscope-data-tls "exec $PWD/tls-watch"
+s6_longrun -a tripscope-data-http -d 60 tripscope-data-tls "exec $PWD/../tls-watch tripscope-data-http"
 
 install_ok

@@ -1,9 +1,9 @@
 #!/bin/bash
 # The sync server's own on the data disk, made before it starts (as root: its
 # ExecStartPre, systemd; the oneshot tripscope-sync-prepare, blachos): its
-# directory and, at the first start, its certificate — self-signed: the
-# clients pin it (the pin in the log, or `tripscope-sync-server --pin
-# /data/tripscope-sync/cert.pem`).
+# directory and, at the first start, its own certificate — self-signed, used
+# while the host provides none (sync-start): the clients pin it then (the pin
+# in the log, or `tripscope-sync-server --pin /data/tripscope-sync/cert.pem`).
 set -eu
 d=/data/tripscope-sync
 install -d -m 700 -o tripscope -g tripscope "$d"
