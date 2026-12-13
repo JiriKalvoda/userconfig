@@ -1,7 +1,7 @@
 #!/bin/bash
 # The data server's directories on the data disk, made (and their owners
-# and modes set again) before it starts: its ExecStartPre, as root, after
-# the disk's mount.
+# and modes set again) before it starts, as root: its ExecStartPre (systemd),
+# the oneshot tripscope-data-prepare (blachos).
 set -eu
 d=/data/tripscope
 

@@ -19,7 +19,7 @@ tripscope-data – server dat Spojoskopu v této virtuálce
   … a další příkazy tripscope-data-server (níže)
 
   start|stop|restart    služba
-  service               stav služby (systemctl status)
+  service               stav služby
   log [JŘ] [-f]         deník služby (jen řádky jízdního řádu; bez -f i konec
                         logů jeho zdrojů)
   disk                  místo na datovém disku: archiv, strom, stav
@@ -56,7 +56,8 @@ log() {
 		esac
 	done
 	if [[ -z $tt ]]; then
-		exec journalctl -u "$SERVICE" -o short-iso -n 200 $follow
+		journal 200 $follow
+		return
 	fi
 	if [[ -z $follow ]]; then
 		for f in "$STATE/feeds/$tt".*.log; do
@@ -64,13 +65,23 @@ log() {
 		done
 		echo "== služba"
 	fi
-	journalctl -u "$SERVICE" -o short-iso -n 2000 $follow | grep --line-buffered -F " $tt: "
+	journal 2000 $follow | grep --line-buffered -F " $tt: "
 }
 
+# the service's last N lines [-f]: systemd's journal, or s6's log (blachos)
+journal() {
+	if [[ $s6 ]]; then
+		tail -n "$1" ${2:+-F} "/var/log/s6/$SERVICE/current" | s6-tai64nlocal
+	else
+		journalctl -u "$SERVICE" -o short-iso -n "$1" $2
+	fi
+}
+
+s6=; command -v systemctl >/dev/null || s6=1
 case ${1:-help} in
 -h | --help | help) usage ;;
-start | stop | restart) exec systemctl "$1" "$SERVICE" ;;
-service) exec systemctl status "$SERVICE" ;;
+start | stop | restart) [[ $s6 ]] && exec svc "$1" "$SERVICE"; exec systemctl "$1" "$SERVICE" ;;
+service) [[ $s6 ]] && exec svc status "$SERVICE"; exec systemctl status "$SERVICE" ;;
 log) shift; log "$@" ;;
 disk)
 	df -h /data

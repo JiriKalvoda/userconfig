@@ -1,8 +1,8 @@
 #!/bin/bash
-# The sync server's own on the data disk, made before it starts (its
-# ExecStartPre, as root, after the disk's mount): its directory and, at the
-# first start, its certificate — self-signed: the clients pin it (the pin
-# in the journal, or `tripscope-sync-server --pin
+# The sync server's own on the data disk, made before it starts (as root: its
+# ExecStartPre, systemd; the oneshot tripscope-sync-prepare, blachos): its
+# directory and, at the first start, its certificate — self-signed: the
+# clients pin it (the pin in the log, or `tripscope-sync-server --pin
 # /data/tripscope-sync/cert.pem`).
 set -eu
 d=/data/tripscope-sync
@@ -12,5 +12,5 @@ if [[ ! -f $d/key.pem ]]; then
 		-subj /CN=tripscope-sync -keyout "$d/key.pem" -out "$d/cert.pem"
 	chown tripscope:tripscope "$d/key.pem" "$d/cert.pem"
 	chmod 600 "$d/key.pem"
-	echo "nový certifikát, pin=\"$(/usr/local/bin/tripscope-sync-server --pin "$d/cert.pem")\""
+	echo "nový certifikát, pin=\"$(tripscope-sync-server --pin "$d/cert.pem")\""
 fi
