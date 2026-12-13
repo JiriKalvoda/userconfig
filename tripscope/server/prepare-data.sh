@@ -11,3 +11,6 @@ install -d -m 755 -o root -g root "$d" "$d/export"
 # the service's own: the archive and the published tree, its state
 install -d -m 755 -o tripscope -g tripscope "$d/export/archive" "$d/export/pub"
 install -d -m 750 -o tripscope -g tripscope "$d/state"
+# the devices' tokens of the web server (nginx.conf; tripscope-data token):
+# root's, read by nginx's master
+[[ -e $d/tokens ]] || { : >"$d/tokens"; chmod 600 "$d/tokens"; }

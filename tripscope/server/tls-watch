@@ -1,0 +1,15 @@
+#!/bin/sh
+# The certificate of the web server watched (s6: tripscope-data-tls): the
+# host's provision (virtiofs, renewed by blach-vms tls); when it changes
+# (comes, goes too), tripscope-data-http is started anew — http-start
+# reads it.
+cert=/run/provision/tls/blatto/chain.pem
+sum() { cksum "$cert" 2>/dev/null; }
+was=$(sum)
+while sleep 3600; do
+	now=$(sum)
+	[ "$now" = "$was" ] && continue
+	echo "certifikát $cert se změnil: tripscope-data-http znovu"
+	svc restart tripscope-data-http
+	was=$now
+done

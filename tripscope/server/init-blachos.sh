@@ -16,5 +16,9 @@ confln auth-keys-man.conf /etc/auth-keys-man.d/data.conf   # the clients' keys: 
 s6_oneshot tripscope-data-prepare "$PWD/prepare-data.sh"
 s6_longrun -a "net tripscope-data-prepare" -d 30 tripscope-data \
 	'cd /data/tripscope/state && exec /usr/bin/tripscope-data run'
+# the published tree over HTTP(S) in /pub/ (nginx.conf: nginx, the devices'
+# tokens), started anew when the host's certificate changes
+s6_longrun -a "net tripscope-data-prepare" tripscope-data-http "exec $PWD/http-start"
+s6_longrun -a tripscope-data-http -d 60 tripscope-data-tls "exec $PWD/tls-watch"
 
 install_ok
