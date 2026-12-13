@@ -120,6 +120,24 @@ timetables {
     timetable "bratislava" {
         source blatto tripscope { ssh "data@188.75.189.192" port=23162; path "/pub"; check "1h" at=":55"; }
     }
+    // czptt s jízdním řádem 2027 (JR2027.ZIP, dokud ho server nepřevádí):
+    // převedeno ručně do data/gtfs/czptt2027, bez zdroje — nic se samo
+    // nestahuje; obsahuje i zbytek roku 2026 (do 12. 12. jako czptt)
+    timetable "czptt2027" {
+        label "CZ – CIS JŘ: vlaky (CZPTT, Správa železnic) 2027"
+        short-label "CIS JŘ vlaky 2027"
+        attribute-codes-interpretation-type "czptt"
+        style {
+            if { or { use train; route-type 714; }; color "#1a66d4" }  // sytě modrá
+            if { label (re)"^Sp "; color "#ef7d00" }  // sytě oranžová
+            if { label (re)"^R "; color "#d7261e" }  // rumělkově červená
+            if { label (re)"^(Ex|EC|IC|RJ|rj|SC|LE|EN|NJ|ES) "; color "#2e8b3a" }  // lesní zelená
+            if { label (re)"^TLX "; color "#ef7d00" }  // sytě oranžová
+            if { or { use train; route-type 714; }; operator (re)"(?i)regiojet"; color "#fcc200" }  // zlatě žlutá
+            if { or { use train; route-type 714; }; operator (re)"(?i)leo express"; color "#1d1d1b" }  // černá
+            if { or { use train; route-type 714; }; operator (re)"(?i)arriva"; color "#00a3ad" }  // tyrkysová
+        }
+    }
 }
 
 
