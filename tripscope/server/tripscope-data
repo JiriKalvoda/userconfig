@@ -3,13 +3,16 @@
 # tripscope-data-server's commands with this machine's configuration and
 # state, as the account tripscope; and the machine's own — the service, its
 # log, the disk, the devices' tokens of the web server (the clients' keys:
-# auth-keys-man data).
+# auth-keys-man data).  Another machine's configuration by the environment
+# (TRIPSCOPE_DATA_*: ../server-pub/tripscope-data's).
 set -u
-CONFIG=/etc/userconfig/tripscope/server_config.kdl
+CONFIG=${TRIPSCOPE_DATA_CONFIG-/etc/userconfig/tripscope/server_config.kdl}
 STATE=/data/tripscope/state
 SERVICE=tripscope-data
-# the web server (nginx.conf): its devices' tokens, where it serves the tree
-TOKENS=/data/tripscope/tokens
+# the web server (nginx.conf): its devices' tokens (empty: none, the tree
+# public), where it serves the tree
+TOKENS=${TRIPSCOPE_DATA_TOKENS-/data/tripscope/tokens}
+NGINX=${TRIPSCOPE_DATA_NGINX-/etc/userconfig/tripscope/server/nginx.conf}
 HTTP=tripscope-data-http
 HTTP_URL=https://tripscope-data.jk.blatto.eu/pub/
 
@@ -29,15 +32,18 @@ tripscope-data – server dat Spojoskopu v této virtuálce
                         logů jeho zdrojů)
   disk                  místo na datovém disku: archiv, strom, stav
 
+EOF
+	[[ $TOKENS ]] && cat <<'EOF'
   token [list]          tokeny zařízení pro HTTP(S) (strom v /pub/)
   token add ZAŘÍZENÍ    nový token (vypíše ho i s nastavením zdroje)
   token revoke ZAŘÍZENÍ zrušit token
   token reload          po ruční úpravě /data/tripscope/tokens
+EOF
+	cat <<'EOF'
   http-log [-f]         deník webového serveru (kdo co stáhl)
 
-Klíče klientů (SFTP účtu data): auth-keys-man data
-
 EOF
+	[[ $TOKENS ]] && printf 'Klíče klientů (SFTP účtu data): auth-keys-man data\n\n'
 	tripscope-data-server --help | sed -n '3,$p'
 }
 
@@ -82,6 +88,7 @@ log() {
 # The devices' tokens of the web server: "Bearer TOKEN" "device"; a line
 # of TOKENS (nginx's map, nginx.conf), the token 32 random bytes in hex.
 token() {
+	[[ $TOKENS ]] || { echo "tripscope-data token: tento server tokeny nemá (strom je veřejný)" >&2; exit 1; }
 	[[ $(id -u) == 0 ]] || { echo "tripscope-data token: spusťte jako root" >&2; exit 1; }
 	local name=${2:-}
 	if [[ $1 == add || $1 == revoke ]] && ! [[ $name =~ ^[A-Za-z0-9._-]+$ ]]; then
@@ -124,7 +131,7 @@ EOF
 
 # nginx's configuration (the tokens) tested and read again
 http_reload() {
-	nginx -e stderr -c /etc/userconfig/tripscope/server/nginx.conf -t -q || {
+	nginx -e stderr -c "$NGINX" -t -q || {
 		echo "tripscope-data: konfigurace webového serveru neprošla (nginx -t), nenačtena" >&2
 		return 1
 	}

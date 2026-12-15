@@ -1,0 +1,10 @@
+#!/bin/sh
+# The web server of the public data server (s6: tripscope-data-http;
+# tripscope's public-server/nginx.conf, in the image by blach's build),
+# its configuration tested first.  HTTP only: TLS is blattes's, in front
+# of it.
+set -e
+conf=/usr/share/tripscope-pub/nginx.conf
+install -d -m 755 -o root -g root /run/tripscope-data-http
+nginx -e stderr -c "$conf" -t -q
+exec nginx -e stderr -c "$conf" -g 'daemon off;'
