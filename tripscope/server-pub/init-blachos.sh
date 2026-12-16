@@ -17,7 +17,9 @@ confln tripscope-data /usr/bin/
 s6_oneshot tripscope-data-prepare "$PWD/prepare-data.sh"
 s6_longrun -a "net tripscope-data-prepare" -d 30 tripscope-data \
 	'cd /data/tripscope/state && exec /usr/bin/tripscope-data run'
-# the application, the published tree in /pub/, the licences over HTTP (http-start)
+# the application, the published tree in /pub/, the licences over HTTPS (http-start),
+# started anew when the host's certificate changes
 s6_longrun -a "net tripscope-data-prepare" tripscope-data-http "exec $PWD/http-start"
+s6_longrun -a tripscope-data-http -d 60 tripscope-data-tls "exec $PWD/../tls-watch tripscope-data-http"
 
 install_ok

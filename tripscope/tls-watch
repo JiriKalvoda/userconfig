@@ -2,8 +2,8 @@
 # tls-watch SERVICE: the certificate of a server watched (an s6 service of
 # its own) — the host's provision (virtiofs, renewed by blach-vms tls);
 # when it changes (comes, goes too), SERVICE is started anew: it reads it
-# at its start (tripscope/server's tripscope-data-http, tripscope/sync's
-# tripscope-sync).
+# at its start (tripscope/server's and tripscope/server-pub's
+# tripscope-data-http, tripscope/sync's tripscope-sync).
 service=${1:?tls-watch SERVICE}
 cert=/run/provision/tls/blatto/chain.pem
 sum() { cksum "$cert" 2>/dev/null; }

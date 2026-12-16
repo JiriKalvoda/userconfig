@@ -1,10 +1,18 @@
 #!/bin/sh
 # The web server of the public data server (s6: tripscope-data-http;
 # tripscope's public-server/nginx.conf, in the image by blach's build),
-# its configuration tested first.  HTTP only: TLS is blattes's, in front
-# of it.
+# its configuration tested first.  HTTPS only, the host's certificate
+# (blach-vms tls: /run/provision/tls/blatto — tls-watch starts it anew
+# when that changes): none yet, a minute later it ends (s6 starts it
+# again).
 set -e
 conf=/usr/share/tripscope-pub/nginx.conf
+cert=/run/provision/tls/blatto
+if ! [ -r "$cert/chain.pem" ] || ! [ -r "$cert/domain.key" ]; then
+	echo "tripscope-data-http: certifikát $cert není (blach-vms tls na hostiteli) — bez něj neběží"
+	sleep 60
+	exit 1
+fi
 install -d -m 755 -o root -g root /run/tripscope-data-http
 nginx -e stderr -c "$conf" -t -q
 exec nginx -e stderr -c "$conf" -g 'daemon off;'
