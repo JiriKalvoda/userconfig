@@ -1,7 +1,7 @@
 #!/bin/bash
 cd "$(dirname "$0")"
 . ../userconfig-lib.sh
-version 15
+version 16
 is_sysconfig=true
 install_begin
 clean_userinstall
@@ -17,6 +17,8 @@ confln iwd.conf /etc/iwd/main.conf
 
 confln ip-man /usr/bin/
 init-service ip-man root "/usr/bin/ip-man server" "" ""
+
+confln wifi-restart /usr/bin/
 
 h=$(hostname)
 for i in $h/scripts/*;
