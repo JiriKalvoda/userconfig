@@ -1,7 +1,7 @@
 #!/bin/bash
 cd "$(dirname "$0")"
 . ../userconfig-lib.sh
-version 17
+version 18
 is_sysconfig=true
 install_begin
 clean_userinstall
@@ -14,6 +14,10 @@ confln dhcpcd-custom@.service /lib/systemd/system/ cr
 confln jk-net.rules /etc/udev/rules.d/ r
 
 confln iwd.conf /etc/iwd/main.conf
+confln iwd.service.developer.conf /etc/systemd/system/iwd.service.d/developer.conf
+r systemctl daemon-reload
+confln iwd-autoconnect /usr/bin/
+init-service iwd-autoconnect root /usr/bin/iwd-autoconnect "" ""
 
 confln ip-man /usr/bin/
 init-service ip-man root "/usr/bin/ip-man server" "" ""

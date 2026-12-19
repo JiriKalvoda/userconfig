@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+# iwd -E (developer mode) creates every station with StationDebug.AutoConnect
+# off -- on iwd start, rfkill/Powered toggles, driver reloads, resumes.  Switch
+# it on whenever iwd announces a StationDebug object.
+#
+# Idle cost is zero: the bus delivers only iwd's InterfacesAdded signals (match
+# rule on the bus side) and we block in recv until one comes.  Stations that
+# already exist are handled once at start, so the start order against iwd and
+# iwd restarts (which re-announce everything) do not matter.
+import sys
+from jeepney import DBusAddress, MatchRule, Properties, new_method_call
+from jeepney.bus_messages import message_bus
+from jeepney.io.blocking import open_dbus_connection
+from jeepney.wrappers import DBusErrorResponse, unwrap_msg
+
+IWD = "net.connman.iwd"
+STATION_DEBUG = "net.connman.iwd.StationDebug"
+OBJECT_MANAGER = "org.freedesktop.DBus.ObjectManager"
+
+def p(*args):
+    print(*args, flush=True)
+
+def call(conn, msg):
+    # An error reply comes back as a message; raise DBusErrorResponse instead.
+    return unwrap_msg(conn.send_and_get_reply(msg))
+
+def enable(conn, path, ifaces):
+    props = ifaces.get(STATION_DEBUG)
+    if props is None:
+        return
+    if props.get("AutoConnect", (None, False))[1]:
+        p(f"{path}: autoconnect already on")
+        return
+    addr = DBusAddress(path, bus_name=IWD, interface=STATION_DEBUG)
+    try:
+        call(conn, Properties(addr).set("AutoConnect", "b", True))
+        p(f"{path}: autoconnect on")
+    except DBusErrorResponse as e:   # (the station gone meanwhile, ...)
+        p(f"{path}: autoconnect not enabled: {e}")
+
+def main(bus="SYSTEM"):
+    conn = open_dbus_connection(bus=bus)
+    # The local filter sees only the sender's unique name (:1.x), so the
+    # sender (iwd's well-known name) is matched just on the bus side.
+    local = MatchRule(type="signal", path="/",
+                      interface=OBJECT_MANAGER, member="InterfacesAdded")
+    local.add_arg_condition(0, "/net/connman/iwd/", kind="path")
+    bus_side = MatchRule(type="signal", sender=IWD, path="/",
+                         interface=OBJECT_MANAGER, member="InterfacesAdded")
+    bus_side.add_arg_condition(0, "/net/connman/iwd/", kind="path")
+    # iwd's start announces tens of objects at once; none may be dropped.
+    with conn.filter(local, bufsize=4096) as queue:
+        call(conn, message_bus.AddMatch(bus_side))
+        try:
+            objects, = call(conn, new_method_call(
+                DBusAddress("/", bus_name=IWD, interface=OBJECT_MANAGER),
+                "GetManagedObjects"))
+        except DBusErrorResponse as e:   # (iwd not running yet)
+            p(f"iwd objects not listed: {e}")
+            objects = {}
+        for path, ifaces in objects.items():
+            enable(conn, path, ifaces)
+        p("waiting for iwd stations")
+        while True:
+            path, ifaces = conn.recv_until_filtered(queue).body
+            enable(conn, path, ifaces)
+
+if __name__ == "__main__":
+    sys.exit(main())
