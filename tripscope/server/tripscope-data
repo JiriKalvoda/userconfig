@@ -1,0 +1,170 @@
+#!/bin/bash
+# The data server by hand, in its VM (blach's vm_tripscope_data):
+# tripscope-data-server's commands with this machine's configuration and
+# state, as the account tripscope; and the machine's own — the service, its
+# log, the disk, the devices' tokens of the web server (the clients' keys:
+# auth-keys-man data).  Another machine's configuration by the environment
+# (TRIPSCOPE_DATA_*: ../server-pub/tripscope-data's).
+set -u
+CONFIG=${TRIPSCOPE_DATA_CONFIG-/etc/userconfig/tripscope/server_config.kdl}
+STATE=/data/tripscope/state
+SERVICE=tripscope-data
+# the web server (nginx.conf): its devices' tokens (empty: none, the tree
+# public), where it serves the tree
+TOKENS=${TRIPSCOPE_DATA_TOKENS-/data/tripscope/tokens}
+NGINX=${TRIPSCOPE_DATA_NGINX-/etc/userconfig/tripscope/server/nginx.conf}
+HTTP=tripscope-data-http
+HTTP_URL=https://tripscope-data.jk.blatto.eu/pub/
+
+usage() {
+	cat <<'EOF'
+tripscope-data – server dat Spojoskopu v této virtuálce
+
+  status [JŘ…]          stav jízdních řádů (verze, zdroje, kontroly, co běží)
+  fetch JŘ… [--source ZDROJ] [--force]
+                        stáhnout teď, archivovat a zveřejnit
+  check JŘ…|--all       zeptat se zdrojů na novější verzi
+  … a další příkazy tripscope-data-server (níže)
+
+  start|stop|restart    služba
+  service               stav služby
+  log [JŘ] [-f]         deník služby (jen řádky jízdního řádu; bez -f i konec
+                        logů jeho zdrojů)
+  disk                  místo na datovém disku: archiv, strom, stav
+
+EOF
+	[[ $TOKENS ]] && cat <<'EOF'
+  token [list]          tokeny zařízení pro HTTP(S) (strom v /pub/)
+  token add ZAŘÍZENÍ    nový token (vypíše ho i s nastavením zdroje)
+  token revoke ZAŘÍZENÍ zrušit token
+  token reload          po ruční úpravě /data/tripscope/tokens
+EOF
+	cat <<'EOF'
+  http-log [-f]         deník webového serveru (kdo co stáhl)
+
+EOF
+	[[ $TOKENS ]] && printf 'Klíče klientů (SFTP účtu data): auth-keys-man data\n\n'
+	tripscope-data-server --help | sed -n '3,$p'
+}
+
+# tripscope-data-server as tripscope (from root: setpriv), the service's
+# too, on the machine's last CPU only: the rest for the serving and the
+# other machines (the first gets the most interrupts).  What it runs stays
+# there; its threads see one CPU and use one (rayon, zstd), a program of a
+# source as well (deinterrail's: os.process_cpu_count).
+server() {
+	local cpus
+	cpus=$(</sys/devices/system/cpu/online)
+	local pin=(taskset -c "${cpus##*[-,]}")
+	if [[ $(id -un) != tripscope ]]; then
+		[[ $(id -u) == 0 ]] || { echo "tripscope-data: spusťte jako root nebo tripscope" >&2; exit 1; }
+		exec "${pin[@]}" setpriv --reuid tripscope --regid tripscope --init-groups -- \
+			env HOME="$STATE" tripscope-data-server "$@" --config "$CONFIG" --state "$STATE"
+	fi
+	exec "${pin[@]}" tripscope-data-server "$@" --config "$CONFIG" --state "$STATE"
+}
+
+log() {
+	local tt="" follow=""
+	for a in "$@"; do
+		case $a in
+		-f) follow=-f ;;
+		*) tt=$a ;;
+		esac
+	done
+	if [[ -z $tt ]]; then
+		journal 200 $follow
+		return
+	fi
+	if [[ -z $follow ]]; then
+		for f in "$STATE/feeds/$tt".*.log; do
+			[[ -e $f ]] && { echo "== $f"; tail -n 40 "$f"; }
+		done
+		echo "== služba"
+	fi
+	journal 2000 $follow | grep --line-buffered -F " $tt: "
+}
+
+# The devices' tokens of the web server: "Bearer TOKEN" "device"; a line
+# of TOKENS (nginx's map, nginx.conf), the token 32 random bytes in hex.
+token() {
+	[[ $TOKENS ]] || { echo "tripscope-data token: tento server tokeny nemá (strom je veřejný)" >&2; exit 1; }
+	[[ $(id -u) == 0 ]] || { echo "tripscope-data token: spusťte jako root" >&2; exit 1; }
+	local name=${2:-}
+	if [[ $1 == add || $1 == revoke ]] && ! [[ $name =~ ^[A-Za-z0-9._-]+$ ]]; then
+		echo "tripscope-data token $1 ZAŘÍZENÍ: jméno z písmen, číslic a . _ -" >&2
+		exit 2
+	fi
+	local line="\" \"$name\";"
+	case $1 in
+	list)
+		awk -F'"' '/^"Bearer / { d = $0; if (!sub(/.*# */, "", d)) d = ""; print $4 (d == "" ? "" : "  " d) }' "$TOKENS"
+		;;
+	add)
+		if grep -qF "$line" "$TOKENS"; then
+			echo "$name už token má (revoke a znovu add)" >&2
+			exit 1
+		fi
+		local t
+		t=$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')
+		printf '"Bearer %s" "%s";  # %s\n' "$t" "$name" "$(date +%F)" >>"$TOKENS"
+		http_reload || exit 1
+		cat <<EOF
+Token zařízení $name — do jeho config.kdl, zdroj typu tripscope:
+
+    url "$HTTP_URL"
+    token "$t"
+EOF
+		;;
+	revoke)
+		grep -qF "$line" "$TOKENS" || { echo "$name token nemá" >&2; exit 1; }
+		local rest
+		rest=$(grep -vF "$line" "$TOKENS")
+		# (written into the file itself: its owner and mode kept)
+		printf '%s\n' "$rest" | sed '/^$/d' >"$TOKENS"
+		http_reload
+		;;
+	reload) http_reload ;;
+	*) usage; exit 2 ;;
+	esac
+}
+
+# nginx's configuration (the tokens) tested and read again
+http_reload() {
+	nginx -e stderr -c "$NGINX" -t -q || {
+		echo "tripscope-data: konfigurace webového serveru neprošla (nginx -t), nenačtena" >&2
+		return 1
+	}
+	if [[ $s6 ]]; then
+		svc reload "$HTTP"
+	else
+		echo "(webový server běží jen na blachos: nenačten)" >&2
+	fi
+}
+
+# the service's last N lines [-f]: systemd's journal, or s6's log (blachos)
+journal() {
+	if [[ $s6 ]]; then
+		tail -n "$1" ${2:+-F} "/var/log/s6/$SERVICE/current" | s6-tai64nlocal
+	else
+		journalctl -u "$SERVICE" -o short-iso -n "$1" $2
+	fi
+}
+
+s6=; command -v systemctl >/dev/null || s6=1
+case ${1:-help} in
+-h | --help | help) usage ;;
+start | stop | restart) [[ $s6 ]] && exec svc "$1" "$SERVICE"; exec systemctl "$1" "$SERVICE" ;;
+service) [[ $s6 ]] && exec svc status "$SERVICE"; exec systemctl status "$SERVICE" ;;
+log) shift; log "$@" ;;
+token) shift; token "${@:-list}" ;;
+http-log)
+	tail -n 200 $([[ ${2:-} == -f ]] && echo -F) "/var/log/s6/$HTTP/current" | s6-tai64nlocal
+	;;
+disk)
+	df -h /data
+	echo
+	server disk
+	;;
+*) server "$@" ;;
+esac

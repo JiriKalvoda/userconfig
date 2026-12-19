@@ -1,0 +1,78 @@
+#!/bin/bash
+# Co nejúplnější restart wifi (náhrada za `systemctl restart iwd`):
+# zastaví iwd, vyhodí modul ovladače, odebere PCI zařízení a nechá ho znovu
+# najít na sběrnici (reset karty), počká na čerstvé rozhraní a spustí iwd.
+#
+# Usage: wifi-restart [iface]   (default: w)
+
+set -u
+iface="${1:-w}"
+
+[[ $EUID == 0 ]] || exec sudo "$0" "$@"
+
+log() { echo "== $*"; }
+warn() { echo "!! $*" >&2; }
+
+dev="/sys/class/net/$iface/device"
+if [[ ! -e "$dev" ]]
+then
+	# Rozhraní může po zaseknutí chybět; vezmeme zařízení jediné wiphy.
+	phys=(/sys/class/ieee80211/*/device)
+	if [[ ${#phys[@]} == 1 && -e "${phys[0]}" ]]
+	then
+		warn "$iface not found, using ${phys[0]%/device}"
+		dev="${phys[0]}"
+	else
+		warn "$iface not found and no single wiphy to fall back to"
+		exit 1
+	fi
+fi
+
+devpath="$(readlink -f "$dev")"
+subsys="$(basename "$(readlink -f "$devpath/subsystem")")"
+module=""
+[[ -e "$devpath/driver/module" ]] && module="$(basename "$(readlink -f "$devpath/driver/module")")"
+log "device $devpath ($subsys), module ${module:-<built-in/none>}"
+
+log "stopping iwd"
+systemctl stop iwd
+ip link set "$iface" down 2>/dev/null
+
+if [[ -n "$module" ]]
+then
+	log "unloading $module"
+	modprobe -r "$module" || warn "modprobe -r $module failed, continuing"
+fi
+
+if [[ "$subsys" == pci ]]
+then
+	log "removing PCI device and rescanning bus"
+	echo 1 > "$devpath/remove"
+	sleep 1
+	echo 1 > /sys/bus/pci/rescan
+fi
+
+# Po rescanu ho natáhne udev sám, jinak (ne-PCI) ho musíme vrátit my.
+[[ -n "$module" ]] && modprobe "$module"
+
+log "waiting for $iface"
+for _ in $(seq 40)
+do
+	[[ -e "/sys/class/net/$iface" ]] && break
+	sleep 0.25
+done
+# Přejmenování wlan0 -> $iface musí doběhnout dřív, než iwd rozhraní převezme.
+udevadm settle
+[[ -e "/sys/class/net/$iface" ]] || warn "$iface did not appear (ip link?)"
+
+log "starting iwd"
+systemctl start iwd
+
+log "waiting for connection"
+for _ in $(seq 30)
+do
+	state="$(iwctl station "$iface" show 2>/dev/null | awk '$1 == "State" {print $2}')"
+	[[ "$state" == connected ]] && break
+	sleep 1
+done
+iwctl station "$iface" show

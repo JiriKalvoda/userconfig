@@ -294,6 +294,9 @@ with ADD_MODIFICATOR(SUPER):
     M(K_F(SHIFT), CMD("vm resize_wayland []"))
     M(K_P(SHIFT), CMD("vm pause []"))
     M(K_P(CTRL), CMD("vm continue []"))
+    # clipboard host -> VM (+ ctrl+v there), VM (after ctrl+c there) -> host
+    M(K_V(ALT), release_action=CMD("vm clip_in []"))
+    M(K_C(ALT), release_action=CMD("vm clip_out []"))
 
     # JR
     I3_DIRECT("""

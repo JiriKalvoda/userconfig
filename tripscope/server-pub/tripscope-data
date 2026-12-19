@@ -1,0 +1,8 @@
+#!/bin/sh
+# The data server by hand in the public VM (blach's vm_tripscope_data_pub):
+# the private one's wrapper (../server/tripscope-data) with this machine's
+# configuration (tripscope's public-server/, in the image by blach's
+# build) — no devices' tokens (its tree is public), no SFTP.
+dir=$(dirname "$(readlink -f "$0")")
+export TRIPSCOPE_DATA_CONFIG=/usr/share/tripscope-pub/server_config.kdl TRIPSCOPE_DATA_NGINX=/usr/share/tripscope-pub/nginx.conf TRIPSCOPE_DATA_TOKENS=
+exec "$dir/../server/tripscope-data" "$@"

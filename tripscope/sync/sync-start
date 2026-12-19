@@ -1,0 +1,21 @@
+#!/bin/sh
+# The sync server (s6: tripscope-sync) as tripscope on 7443: with the host's
+# certificate (blach-vms tls: /run/provision/tls/blatto — copied for it, its
+# key root's; tls-watch starts it anew when that changes), the clients
+# checking it as any (server="tripscope-sync.jk.blatto.eu:7443", no pin);
+# else with its own self-signed one on the data disk (prepare-data.sh: the
+# clients pin it).
+set -e
+cert=/run/provision/tls/blatto
+own=/data/tripscope-sync
+run=/run/tripscope-sync
+if [ -r "$cert/chain.pem" ] && [ -r "$cert/domain.key" ]; then
+	install -d -m 700 -o tripscope -g tripscope "$run"
+	install -m 600 -o tripscope -g tripscope "$cert/chain.pem" "$run/cert.pem"
+	install -m 600 -o tripscope -g tripscope "$cert/domain.key" "$run/key.pem"
+	c=$run/cert.pem k=$run/key.pem
+else
+	echo "tripscope-sync: certifikát $cert není — vlastní podepsaný sám sebou (klienti s pin)"
+	c=$own/cert.pem k=$own/key.pem
+fi
+exec s6-setuidgid tripscope /usr/bin/tripscope-sync-server --cert "$c" --key "$k" --listen '[::]:7443' --data "$own/data"

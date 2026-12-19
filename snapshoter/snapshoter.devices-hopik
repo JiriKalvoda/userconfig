@@ -24,11 +24,11 @@ case "$device" in
   rpi[0-7])
 	    exclude_aux=true
 		fromdir=/
-  		ms root@$device
+  		ssh root@$device
 	  ;;
   arch | external | arzen)
 		fromdir=/
-  		ms root@$device
+  		ssh root@$device
     ;;
   hopik)
 		from=/
@@ -40,12 +40,12 @@ case "$device" in
 		exclude_fs=false
 		exclude_mountdir=false
 		excludedir_homes="'/files/home'"
-		ms root@$device
+		ssh root@$device
     ;;
 	hluk)
 		exclude_aux=false
 		fromdir=/
-		ms root@$device
+		ssh root@$device
 	;;
 	blattes)
 		fromdir=/

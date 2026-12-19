@@ -43,7 +43,7 @@ ip route add $blatto_wholev6 dev wg-blatto table 12 metric 1100 src $blatto_wg_i
 mkdir /run/wg-blatto/
 echo $adopt > /run/wg-blatto/adopt
 
-systemctl reload net-blatto-daemon
+svc reload net-blatto-daemon 2>/dev/null || systemctl reload net-blatto-daemon   # (blachos's s6, else systemd)
 
 if $adopt
 then

@@ -1,0 +1,18 @@
+#!/bin/sh
+# The web server of the data server (s6: tripscope-data-http; nginx.conf):
+# HTTPS too when the host provides the certificate (blach-vms tls:
+# /run/provision/tls/blatto — tls-watch starts it anew when that changes),
+# its configuration tested first.
+set -e
+dir=$(dirname "$(readlink -f "$0")")
+run=/run/tripscope-data-http
+cert=/run/provision/tls/blatto
+install -d -m 755 -o root -g root "$run"
+rm -f "$run/tls.conf"
+if [ -r "$cert/chain.pem" ] && [ -r "$cert/domain.key" ]; then
+	ln -s "$dir/nginx-tls.conf" "$run/tls.conf"
+else
+	echo "tripscope-data-http: certifikát $cert není — jen HTTP"
+fi
+nginx -e stderr -c "$dir/nginx.conf" -t -q
+exec nginx -e stderr -c "$dir/nginx.conf" -g 'daemon off;'

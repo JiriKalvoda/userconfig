@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 install_begin
 
 confln snapshoter ~/bin/
-confln "snapshoter.devices-$(hostname)" ~/snapshoter.devices
+# $1: the devices' host (an image's build: not its hostname)
+confln "snapshoter.devices-${1:-$(hostname)}" ~/snapshoter.devices
 
 install_ok

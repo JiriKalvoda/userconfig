@@ -19,6 +19,6 @@ case "$device" in
 		exclude_fs=false
 		exclude_mountdir=false
 		excludedir_homes="'/files/home'"
-  		ms root@$device
+  		ssh root@$device
     ;;
 esac

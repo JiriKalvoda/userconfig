@@ -33,11 +33,11 @@ case "$device" in
   rpi[0-7])
 	    exclude_aux=false
 		fromdir=/
-  		ms root@$device
+  		ssh root@$device
 	  ;;
   arch | external)
 		fromdir=/
-  		ms root@$device
+  		ssh root@$device
     ;;
   phone)
 		fromdir="'/data/data/com.termux/'"
@@ -46,7 +46,7 @@ case "$device" in
 		exclude_fs=false
 		exclude_mountdir=false
 		excludedir_homes="'/files/home'"
-  		ms root@$device
+  		ssh root@$device
     ;;
 esac
 
@@ -68,11 +68,11 @@ case "$device" in
   rpi[0-7])
 	    exclude_aux=true
 		fromdir=/
-  		ms root@$device
+  		ssh root@$device
 	  ;;
   arch | external | hopik)
 		fromdir=/
-  		ms root@$device
+  		ssh root@$device
     ;;
   phone)
 		fromdir="'/data/data/com.termux/'"
@@ -81,12 +81,12 @@ case "$device" in
 		exclude_fs=false
 		exclude_mountdir=false
 		excludedir_homes="'/files/home'"
-		ms root@$device
+		ssh root@$device
     ;;
 	hluk)
 		exclude_aux=false
 		fromdir=/
-		ms root@$device
+		ssh root@$device
 	;;
 	blattes)
 		fromdir=/

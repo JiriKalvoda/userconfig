@@ -18,6 +18,8 @@ confln iwd.conf /etc/iwd/main.conf
 confln ip-man /usr/bin/
 init-service ip-man root "/usr/bin/ip-man server" "" ""
 
+confln wifi-restart /usr/bin/
+
 h=$(hostname)
 for i in $h/scripts/*;
 do

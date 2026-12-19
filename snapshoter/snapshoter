@@ -34,8 +34,15 @@ do
 done
 
 device="$1"
+# DEVICE--CONNECTION (blach's ssh aliases: ssh/config-gen.py): DEVICE's snapshot, its ssh to
+# the whole alias
+ssh_host=""
+if [[ "$device" == *--* ]]
+then
+	ssh_host="$device"
+	device="${device%%--*}"
+fi
 
-sshcmd=""
 usingSSH=false
 
 exclude_mnt=true
@@ -51,16 +58,15 @@ excludedir_homes="'/root' '/home/*'"
 snapdir="/mnt/snapshot-manual"
 autosnapdir="/mnt/snapshot"
 
-ms()
-{
-	ms_ret="$(movingssh -gdx $@ rsync)"
-	from="$(echo "$ms_ret" | head -n1)$fromdir"
-	sshcmd="$(echo "$ms_ret" | head -n2 | tail -n1)"
-	usingSSH=true
-}
 ssh()
 {
-	from="$1:$fromdir"
+	local target="$1"
+	# (an alias given: it instead of the devices' host, their user kept)
+	if [[ "$ssh_host" != "" ]]
+	then
+		[[ "$target" == *@* ]] && target="${target%%@*}@$ssh_host" || target="$ssh_host"
+	fi
+	from="$target:$fromdir"
 	usingSSH=true
 }
 
@@ -225,7 +231,6 @@ logcmd="--log-file=$wto/log"
 
 echo "RUNNING SNAPSHOTER ON DEVICE $device"
 echo -e  "from:    \e[1m\e[92m$from\e[0m"
-[[ $sshcmd != "" ]] && echo -e  "\e[1m\e[33m$sshcmd\e[0m"
 echo "to:      $okto"
 echo "working: $wto"
 echo "link:    $linkdir"
@@ -238,7 +243,7 @@ echo -e -n "\e[33m"
 cat "$excludefile"
 echo -e "\e[0m"
 
-echo rsync ${parcmd} "${linkcmd@Q}" "${excludecmd@Q}" $sshcmd "${from@Q}/" "${to@Q}/" "${logcmd@Q} " > $wto/cmd
+echo rsync ${parcmd} "${linkcmd@Q}" "${excludecmd@Q}" "${from@Q}/" "${to@Q}/" "${logcmd@Q} " > $wto/cmd
 echo -e -n "\e[96m"
 cat $wto/cmd
 echo -e "\e[0m"
@@ -282,12 +287,7 @@ fi
 log_dir="$(mktemp -d)"
 mkdir $log_dir/last
 date -u +%s > $log_dir/last/$(cat $snapdir/name)
-if [[ "$sshcmd" == "" ]]
-then
-	rsync  -r $log_dir/ $from/.snapshoter
-else
-	rsync  "${sshcmd//"'"/}" -r $log_dir/ $from/.snapshoter
-fi
+rsync  -r $log_dir/ $from/.snapshoter
 rm -r $log_dir
 
 
